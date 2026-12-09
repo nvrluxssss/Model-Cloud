@@ -1,0 +1,88 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Model Cloud/**"
+      - "Model Cloud.xcodeproj/project.pbxproj"
+      - ".github/workflows/build-ipa.yml"
+
+concurrency:
+  group: build-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode 26 if available
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Build unsigned iphoneos app
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -project "Model Cloud.xcodeproj" \
+            -target "Model Cloud" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ONLY_ACTIVE_ARCH=NO \
+            | xcbeautify || xcodebuild build \
+            -project "Model Cloud.xcodeproj" \
+            -target "Model Cloud" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ONLY_ACTIVE_ARCH=NO
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos" -maxdepth 1 -name "*.app" | head -1)
+          echo "Built app: $APP_PATH"
+          test -n "$APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry "Model-Cloud-unsigned.ipa" Payload
+          ls -lh *.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Model-Cloud-unsigned-ipa
+          path: Model-Cloud-unsigned.ipa
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload .app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Model-Cloud-app-bundle
+          path: "${{ runner.temp }}/DerivedData/Build/Products/Release-iphoneos/*.app"
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "### Model Cloud IPA" >> "$GITHUB_STEP_SUMMARY"
+          echo "Download the **Model-Cloud-unsigned-ipa** artifact from this run, then install it with AltStore/SideStore (it re-signs with your personal Apple ID on-device) or any IPA sideloading tool. This build is unsigned because CI has no Apple signing certificate." >> "$GITHUB_STEP_SUMMARY"
