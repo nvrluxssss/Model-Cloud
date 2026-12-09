@@ -18,7 +18,10 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # macos-15 has a much larger runner pool than the new macos-26 images.
+    # The app is built with IPHONEOS_DEPLOYMENT_TARGET=18.0 below so it
+    # compiles with that runner's Xcode 16 / iOS 18 SDK.
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +46,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             ONLY_ACTIVE_ARCH=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=18.0 \
             | xcbeautify || xcodebuild build \
             -project "Model Cloud.xcodeproj" \
             -target "Model Cloud" \
@@ -52,7 +56,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            ONLY_ACTIVE_ARCH=NO
+            ONLY_ACTIVE_ARCH=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=18.0
 
       - name: Package unsigned IPA
         run: |
