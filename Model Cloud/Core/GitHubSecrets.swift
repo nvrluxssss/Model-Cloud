@@ -16,8 +16,8 @@ enum SealedBox {
               let recipient = try? Curve25519.KeyAgreement.PublicKey(rawRepresentation: Data(recipientPublicKey)) else { return nil }
         let ephemeral = Curve25519.KeyAgreement.PrivateKey()
         let ephemeralPK = [UInt8](ephemeral.publicKey.rawRepresentation)
-        guard let sharedSecret = try? ephemeral.sharedSecretFromPublicKey(recipient) else { return nil }
-        let shared = [UInt8](sharedSecret.rawRepresentation)
+        guard let sharedSecret = try? ephemeral.sharedSecretFromKeyAgreement(with:recipient) else { return nil }
+        let shared = [UInt8](sharedSecret.withUnsafeBytes { Array($0) })
         let nonce = Blake2b.hash(outLen: 24, input: ephemeralPK + recipientPublicKey)
         let boxKey = Salsa.hSalsa20(key: shared, nonce16: [UInt8](repeating: 0, count: 16))
         let cipher = XSalsa20Poly1305.encrypt(key: boxKey, nonce24: nonce, message: message)
@@ -31,8 +31,8 @@ enum SealedBox {
         let ephemeralPK = Array(sealed[0..<32])
         let recipientPK = [UInt8](sk.publicKey.rawRepresentation)
         guard let epkPub = try? Curve25519.KeyAgreement.PublicKey(rawRepresentation: Data(ephemeralPK)),
-              let sharedSecret = try? sk.sharedSecretFromPublicKey(epkPub) else { return nil }
-        let shared = [UInt8](sharedSecret.rawRepresentation)
+              let sharedSecret = try? sk.sharedSecretFromKeyAgreement(with:epkPub) else { return nil }
+        let shared = [UInt8](sharedSecret.withUnsafeBytes { Array($0) })
         let nonce = Blake2b.hash(outLen: 24, input: ephemeralPK + recipientPK)
         let boxKey = Salsa.hSalsa20(key: shared, nonce16: [UInt8](repeating: 0, count: 16))
         return XSalsa20Poly1305.decrypt(key: boxKey, nonce24: nonce, box: Array(sealed[32...]))
@@ -99,13 +99,13 @@ enum Blake2b {
         if last { v[14] = ~v[14] }
         func g(_ a: Int, _ b: Int, _ c: Int, _ d: Int, _ x: UInt64, _ y: UInt64) {
             v[a] = v[a] &+ v[b] &+ x
-            v[d] = (v[d] ^ v[a]).rotatedRight(32)
+            v[d] = (v[d] ^ v[a]) >> 32 | (v[d] ^ v[a]) << 32
             v[c] = v[c] &+ v[d]
-            v[b] = (v[b] ^ v[c]).rotatedRight(24)
+            v[b] = (v[b] ^ v[c]) >> 24 | (v[b] ^ v[c]) << 40
             v[a] = v[a] &+ v[b] &+ y
-            v[d] = (v[d] ^ v[a]).rotatedRight(16)
+            v[d] = (v[d] ^ v[a]) >> 16 | (v[d] ^ v[a]) << 48
             v[c] = v[c] &+ v[d]
-            v[b] = (v[b] ^ v[c]).rotatedRight(63)
+            v[b] = (v[b] ^ v[c]) >> 63 | (v[b] ^ v[c]) << 1
         }
         for r in 0..<12 {
             let s = sigma[r]
@@ -137,10 +137,10 @@ enum Salsa {
         out[offset + 3] = UInt8(truncatingIfNeeded: v >> 24)
     }
     private static func quarterRound(_ x: inout [UInt32], _ a: Int, _ b: Int, _ c: Int, _ d: Int) {
-        x[b] ^= (x[a] &+ x[d]).rotatedLeft(7)
-        x[c] ^= (x[b] &+ x[a]).rotatedLeft(9)
-        x[d] ^= (x[c] &+ x[b]).rotatedLeft(13)
-        x[a] ^= (x[d] &+ x[c]).rotatedLeft(18)
+        let s1 = x[a] &+ x[d]; x[b] ^= (s1 << 7) | (s1 >> 25)
+        let s2 = x[b] &+ x[a]; x[c] ^= (s2 << 9) | (s2 >> 23)
+        let s3 = x[c] &+ x[b]; x[d] ^= (s3 << 13) | (s3 >> 19)
+        let s4 = x[d] &+ x[c]; x[a] ^= (s4 << 18) | (s4 >> 14)
     }
     private static func doubleRound(_ x: inout [UInt32]) {
         quarterRound(&x, 0, 4, 8, 12)

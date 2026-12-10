@@ -55,7 +55,7 @@ struct MyModelsView: View {
                                         Text(err).font(.caption).foregroundStyle(.red).lineLimit(2)
                                     }
                                     if m.status == .running, let health = state.runtimeHealth {
-                                        Text("Runtime: \(health.model ?? m.hfID) · uptime \(Int(health.uptimeSeconds ?? 0))s" + (health.resources?.memoryUsedGB.map { " · \($0, specifier: "%.1f") GB RAM" } ?? ""))
+                                        Text("Runtime: \(health.model ?? m.hfID) · uptime \(Int(health.uptimeSeconds ?? 0))s" + (health.resources?.memoryUsedGB.map { " · \(String(format: "%.1f", $0)) GB RAM" } ?? ""))
                                             .font(.caption).foregroundStyle(.secondary)
                                     }
                                     actionRow(m)

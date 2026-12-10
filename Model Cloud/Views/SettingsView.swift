@@ -230,7 +230,7 @@ struct SettingsView: View {
 
     private var generationSection: some View {
         Section {
-            LabeledContent("Temperature \(state.temperature, specifier: "%.1f")") {
+            LabeledContent("Temperature \(String(format: "%.1f", state.temperature))") {
                 Slider(value: Binding(get: { state.temperature }, set: { state.temperature = $0; state.save() }), in: 0...1.5, step: 0.1).frame(width: 150)
             }
             Stepper("Max tokens: \(state.maxTokens)", value: Binding(get: { state.maxTokens }, set: { state.maxTokens = $0; state.save() }), in: 64...2048, step: 64)

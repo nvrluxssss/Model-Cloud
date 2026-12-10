@@ -86,11 +86,11 @@ final class RuntimeService: Sendable {
                     let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
                     guard (200..<300).contains(code) else {
                         var body = ""
-                        for try await line in bytes { body += line + "\n"; if body.count > 600 { break } }
+                        for try await line in bytes.lines { body += line + "\n"; if body.count > 600 { break } }
                         throw RuntimeError.http(code, body.isEmpty ? "runtime unreachable" : body)
                     }
                     var buffer = ""
-                    for try await line in bytes {
+                    for try await line in bytes.lines {
                         if Task.isCancelled { break }
                         guard line.hasPrefix("data:") else { continue }
                         let payloadStr = String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces)

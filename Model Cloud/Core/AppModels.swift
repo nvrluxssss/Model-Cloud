@@ -205,8 +205,6 @@ struct EnvironmentProfile: Codable, Hashable, Sendable {
 
     static let githubHosted = EnvironmentProfile(
         name: "GitHub Actions hosted runner", ramGB: 16, diskFreeGB: 14, cpuCores: 4, hasGPU: false, isEphemeral: true)
-    var custom = EnvironmentProfile(
-        name: "My Linux machine", ramGB: 32, diskFreeGB: 200, cpuCores: 8, hasGPU: false, isEphemeral: false)
 }
 
 // MARK: - Connection method (how the phone reaches the runtime)

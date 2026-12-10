@@ -90,10 +90,10 @@ enum CompatibilityEngine {
             downgrade(to: .notSupported)
         }
         if ramGB > environment.ramGB {
-            reasons.append("Estimated memory use (~\(ramGB.gbString)) exceeds the available \(environment.ramGB, specifier: "%.0f") GB RAM for CPU inference.")
+            reasons.append("Estimated memory use (~\(ramGB.gbString)) exceeds the available \(String(format: "%.0f", environment.ramGB)) GB RAM for CPU inference.")
             downgrade(to: .notSupported)
         } else if ramGB > environment.ramGB * 0.7 {
-            reasons.append("Tight memory headroom: ~\(ramGB.gbString) of \(environment.ramGB, specifier: "%.0f") GB. Large contexts may swap or fail.")
+            reasons.append("Tight memory headroom: ~\(ramGB.gbString) of \(String(format: "%.0f", environment.ramGB)) GB. Large contexts may swap or fail.")
             downgrade(to: .compatibleWithLimitations)
         }
         if environment.isEphemeral, downloadGB > 9.5 {

@@ -140,15 +140,15 @@ struct MarkdownText: View {
     @ViewBuilder private func lineView(_ line: String) -> some View {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty { EmptyView() }
-        else if trimmed.hasPrefix("### ") { Text(inline(trimmed.dropFirst(4))).font(.headline) }
-        else if trimmed.hasPrefix("## ") { Text(inline(trimmed.dropFirst(3))).font(.title3.weight(.semibold)) }
-        else if trimmed.hasPrefix("# ") { Text(inline(trimmed.dropFirst(2))).font(.title2.weight(.bold)) }
+        else if trimmed.hasPrefix("### ") { Text(inline(String(trimmed.dropFirst(4)))).font(.headline) }
+        else if trimmed.hasPrefix("## ") { Text(inline(String(trimmed.dropFirst(3)))).font(.title3.weight(.semibold)) }
+        else if trimmed.hasPrefix("# ") { Text(inline(String(trimmed.dropFirst(2)))).font(.title2.weight(.bold)) }
         else if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") {
             HStack(alignment: .top, spacing: 6) { Text("•").foregroundStyle(.secondary); Text(inline(String(trimmed.dropFirst(2)))) }
         } else { Text(inline(trimmed)) }
     }
-    private func inline(_ s: Substring) -> AttributedString {
-        stripped(String(s))
+    private func inline(_ s: String) -> AttributedString {
+        stripped(s)
     }
     private func stripped(_ s: String) -> AttributedString {
         var out = AttributedString()
